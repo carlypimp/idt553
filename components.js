@@ -1,28 +1,52 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
 
-  const components = document.querySelectorAll("[data-include]");
-
-  await Promise.all(
-    Array.from(components).map(async element => {
-
-      const file = element.getAttribute("data-include");
-
-      try {
-        const response = await fetch(file);
-
-        if (!response.ok) {
-          throw new Error(`Could not load ${file}`);
-        }
-
-        element.innerHTML = await response.text();
-
-      } catch (error) {
-        console.error("Component loading error:", error);
-      }
-
-    })
+  const placeholders = document.querySelectorAll(
+    "[data-component-include]"
   );
 
-});
+  if (placeholders.length === 0) {
+    return;
+  }
 
+  try {
+    // Load the homepage HTML
+    const response = await fetch("index.html");
+
+    if (!response.ok) {
+      throw new Error("Could not load index.html");
+    }
+
+    const html = await response.text();
+
+    // Convert the homepage HTML into a document we can search
+    const parser = new DOMParser();
+    const homepage = parser.parseFromString(html, "text/html");
+
+    // Find and insert each requested component
+    placeholders.forEach(function (placeholder) {
+
+      const componentName =
+        placeholder.dataset.componentInclude;
+
+      const component = homepage.querySelector(
+        `[data-component="${componentName}"]`
+      );
+
+      if (component) {
+        placeholder.replaceWith(
+          component.cloneNode(true)
+        );
+      } else {
+        console.error(
+          "Component not found: " + componentName
+        );
+      }
+
+    });
+
+  } catch (error) {
+    console.error("Component loading error:", error);
+  }
+
+});
